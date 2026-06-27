@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Web Dice Roller | 高性能 3D サイコロ</title>
+    <meta name="description" content="高性能な物理演算を搭載した3Dウェブサイコロ。2から20までの任意の最大値を選択でき、確率の均等性を保証。">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-obsidian left-collapsed right-collapsed">
+
+    <!-- 3D Viewport -->
+    <div id="canvas-container"></div>
+
+    <!-- Huge roll result overlay popping in center -->
+    <div id="result-overlay">0</div>
+
+    <!-- UI Overlay HUD -->
+    <div id="ui-container">
+        
+        <!-- Left Control Panel -->
+        <div class="panel left-panel" id="left-panel">
+            <div class="panel-header">
+                <h1>Web 3D サイコロ</h1>
+                <button class="close-panel-btn" id="close-left" aria-label="設定パネルを閉じる">
+                    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>
+                </button>
+            </div>
+            
+            <!-- Dice Type Selector -->
+            <div class="control-group">
+                <h2>サイコロの形状選択 <span class="label-desc">標準的な多面体</span></h2>
+                <div class="dice-grid">
+                    <button class="dice-btn" id="d4" data-val="4">
+                        <svg viewBox="0 0 24 24">
+                            <!-- D4 SVG Triangle -->
+                            <path d="M12 2L2 20h20L12 2zm0 4.5L18.5 18H5.5L12 6.5z"/>
+                            <line x1="12" y1="6.5" x2="12" y2="18" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                        <span>D4</span>
+                    </button>
+                    <button class="dice-btn active" id="d6" data-val="6">
+                        <svg viewBox="0 0 24 24">
+                            <!-- D6 SVG Cube -->
+                            <rect x="4" y="4" width="16" height="16" rx="2" ry="2" fill="none" stroke="currentColor" stroke-width="2"/>
+                            <circle cx="8" cy="8" r="1.5"/>
+                            <circle cx="16" cy="16" r="1.5"/>
+                            <circle cx="12" cy="12" r="1.5"/>
+                            <circle cx="8" cy="16" r="1.5"/>
+                            <circle cx="16" cy="8" r="1.5"/>
+                        </svg>
+                        <span>D6</span>
+                    </button>
+                    <button class="dice-btn" id="d8" data-val="8">
+                        <svg viewBox="0 0 24 24">
+                            <!-- D8 SVG Octahedron -->
+                            <path d="M12 2L3 12h18L12 2zm0 0v20M3 12l9 10 9-10" fill="none" stroke="currentColor" stroke-width="2"/>
+                        </svg>
+                        <span>D8</span>
+                    </button>
+                    <button class="dice-btn" id="d10" data-val="10">
+                        <svg viewBox="0 0 24 24">
+                            <!-- D10 SVG Kite/Diamond -->
+                            <path d="M12 2L4 9l8 11 8-11-8-7z" fill="none" stroke="currentColor" stroke-width="2"/>
+                            <line x1="12" y1="2" x2="12" y2="20" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="4" y1="9" x2="20" y2="9" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                        <span>D10</span>
+                    </button>
+                    <button class="dice-btn" id="d12" data-val="12">
+                        <svg viewBox="0 0 24 24">
+                            <!-- D12 SVG Dodecahedron -->
+                            <path d="M12 2l8 5.8-3 9.2-10 0-3-9.2L12 2z" fill="none" stroke="currentColor" stroke-width="2"/>
+                            <path d="M12 7.5l4 3-1.5 4.5-5 0-1.5-4.5z" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="12" y1="2" x2="12" y2="7.5" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="20" y1="7.8" x2="16" y2="10.5" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="17" y1="17" x2="14.5" y2="15" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="7" y1="17" x2="9.5" y2="15" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="4" y1="7.8" x2="8" y2="10.5" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                        <span>D12</span>
+                    </button>
+                    <button class="dice-btn" id="d20" data-val="20">
+                        <svg viewBox="0 0 24 24">
+                            <!-- D20 SVG Icosahedron -->
+                            <polygon points="12,2 2,9 2,15 12,22 22,15 22,9" fill="none" stroke="currentColor" stroke-width="2"/>
+                            <polygon points="12,6 6,15 18,15" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="12" y1="2" x2="12" y2="6" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="2" y1="9" x2="6" y2="15" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="22" y1="9" x2="18" y2="15" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="2" y1="15" x2="6" y2="15" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="22" y1="15" x2="18" y2="15" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="12" y1="22" x2="12" y2="15" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                        <span>D20</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Custom Max Value Slider -->
+            <div class="control-group">
+                <div class="slider-container">
+                    <div class="slider-header">
+                        <h2>最大値のカスタム設定</h2>
+                        <span class="slider-val">D<span id="slider-val-num">6</span></span>
+                    </div>
+                    <input type="range" id="custom-slider" class="custom-slider" min="2" max="20" value="6">
+                    <span class="label-desc">スライダーで2〜20の任意の最大面数を選択できます。確率は常に均等です。</span>
+                </div>
+            </div>
+
+            <!-- Multi Roll Quantity -->
+            <div class="control-group">
+                <div class="multi-roll-container">
+                    <h2>サイコロの個数</h2>
+                    <div class="counter-input">
+                        <button class="counter-btn" id="counter-minus">−</button>
+                        <span class="counter-value" id="counter-val">1</span>
+                        <button class="counter-btn" id="counter-plus">+</button>
+                    </div>
+                </div>
+                <span class="label-desc">同時に最大10個のサイコロを振ることができます。</span>
+            </div>
+
+            <!-- Color Theme Selector -->
+            <div class="control-group">
+                <h2>ビジュアルテーマ</h2>
+                <div class="theme-grid">
+                    <button class="theme-btn active" data-theme="obsidian">
+                        <div class="theme-color-dot" style="background-color: #0f172a; border-color: #94a3b8;"></div>
+                        <span>黒曜石</span>
+                    </button>
+                    <button class="theme-btn" data-theme="cyberpunk">
+                        <div class="theme-color-dot" style="background-color: #ff007f; border-color: #00ffff;"></div>
+                        <span>サイバー</span>
+                    </button>
+                    <button class="theme-btn" data-theme="gold">
+                        <div class="theme-color-dot" style="background-color: #1c2331; border-color: #d4af37;"></div>
+                        <span>ロイヤル</span>
+                    </button>
+                    <button class="theme-btn" data-theme="emerald">
+                        <div class="theme-color-dot" style="background-color: #092f20; border-color: #34d399;"></div>
+                        <span>エメラルド</span>
+                    </button>
+                    <button class="theme-btn" data-theme="cosmic">
+                        <div class="theme-color-dot" style="background-color: #2e1065; border-color: #ec4899;"></div>
+                        <span>宇宙</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Settings -->
+            <div class="control-group">
+                <div class="switch-container">
+                    <h2>効果音 (3D衝突音)</h2>
+                    <label class="switch">
+                        <input type="checkbox" id="sound-toggle" checked>
+                        <span class="slider-toggle"></span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Roll Action Button -->
+            <div class="control-group" style="margin-top: 10px;">
+                <button class="roll-btn" id="roll-btn">
+                    <svg style="width:20px; height:20px;" viewBox="0 0 24 24">
+                        <path fill="currentColor" d="M12 2A10 10 0 0 0 2 12A10 10 0 0 0 12 22A10 10 0 0 0 22 12A10 10 0 0 0 12 2M12 4A8 8 0 0 1 20 12A8 8 0 0 1 12 20A8 8 0 0 1 4 12A8 8 0 0 1 12 4M12 6A1.5 1.5 0 0 0 10.5 7.5A1.5 1.5 0 0 0 12 9A1.5 1.5 0 0 0 13.5 7.5A1.5 1.5 0 0 0 12 6M7.5 10.5A1.5 1.5 0 0 0 6 12A1.5 1.5 0 0 0 7.5 13.5A1.5 1.5 0 0 0 9 12A1.5 1.5 0 0 0 7.5 10.5M16.5 10.5A1.5 1.5 0 0 0 15 12A1.5 1.5 0 0 0 16.5 13.5A1.5 1.5 0 0 0 18 12A1.5 1.5 0 0 0 16.5 10.5M12 15A1.5 1.5 0 0 0 10.5 16.5A1.5 1.5 0 0 0 12 18A1.5 1.5 0 0 0 13.5 16.5A1.5 1.5 0 0 0 12 15Z"/>
+                    </svg>
+                    サイコロを振る
+                </button>
+                <button class="clear-btn" id="clear-btn">片付ける (C)</button>
+            </div>
+
+        </div>
+
+        <!-- Right Analytics Panel -->
+        <div class="panel right-panel" id="right-panel">
+            <div class="panel-header">
+                <h1>分析・履歴</h1>
+                <button class="close-panel-btn" id="close-right" aria-label="分析パネルを閉じる">
+                    <svg viewBox="0 0 24 24"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>
+                </button>
+            </div>
+
+            <!-- Roll Statistics -->
+            <div class="control-group">
+                <h2>出目の分布確率 <span class="label-desc">（均等の検証）</span></h2>
+                <div class="stats-container" id="stats-list">
+                    <!-- Dynamic Stat Bars -->
+                </div>
+            </div>
+
+            <!-- Roll History -->
+            <div class="control-group" style="flex-grow: 1; display: flex; flex-direction: column;">
+                <h2>ロール履歴</h2>
+                <div class="history-list" id="history-list">
+                    <!-- Dynamic History Items -->
+                    <div style="text-align:center; padding: 20px; color:var(--text-secondary); font-size:0.85rem;">履歴はありません</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Floating toggle buttons to reopen panels when collapsed -->
+    <button class="toggle-panel-btn" id="toggle-left" aria-label="設定パネルを開く">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>
+    </button>
+    <button class="toggle-panel-btn" id="toggle-right" aria-label="分析パネルを開く">
+        <svg viewBox="0 0 24 24"><path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>
+    </button>
+
+    <!-- Mobile backdrop overlay -->
+    <div id="panel-backdrop"></div>
+
+    <!-- Floating Roll Button for mobile / collapsed view -->
+    <button id="mobile-roll-btn" class="mobile-roll-btn" aria-label="サイコロを振る">
+        <svg viewBox="0 0 24 24">
+            <path fill="currentColor" d="M12 2A10 10 0 0 0 2 12A10 10 0 0 0 12 22A10 10 0 0 0 22 12A10 10 0 0 0 12 2M12 4A8 8 0 0 1 20 12A8 8 0 0 1 12 20A8 8 0 0 1 4 12A8 8 0 0 1 12 4M12 6A1.5 1.5 0 0 0 10.5 7.5A1.5 1.5 0 0 0 12 9A1.5 1.5 0 0 0 13.5 7.5A1.5 1.5 0 0 0 12 6M7.5 10.5A1.5 1.5 0 0 0 6 12A1.5 1.5 0 0 0 7.5 13.5A1.5 1.5 0 0 0 9 12A1.5 1.5 0 0 0 7.5 10.5M16.5 10.5A1.5 1.5 0 0 0 15 12A1.5 1.5 0 0 0 16.5 13.5A1.5 1.5 0 0 0 18 12A1.5 1.5 0 0 0 16.5 10.5M12 15A1.5 1.5 0 0 0 10.5 16.5A1.5 1.5 0 0 0 12 18A1.5 1.5 0 0 0 13.5 16.5A1.5 1.5 0 0 0 12 15Z"/>
+        </svg>
+        <span>ROLL</span>
+    </button>
+
+    <!-- Keyboard Shortcuts / Camera guide -->
+    <div id="helper-text">
+        <span><span class="shortcut-badge">Space</span> ロール</span>
+        <span><span class="shortcut-badge">C</span> クリア</span>
+        <span>ドラッグでカメラ回転</span>
+        <span>スクロールでズーム</span>
+    </div>
+
+    <!-- Third-Party Libraries (Secure CDNs) -->
+    <!-- Three.js (r120) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r120/three.min.js"></script>
+    <!-- OrbitControls for camera control -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.120.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Cannon.js (0.6.2) physics engine -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cannon.js/0.6.2/cannon.min.js"></script>
+
+    <!-- Custom App Files -->
+    <script src="dice.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
