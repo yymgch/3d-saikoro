@@ -1,5 +1,7 @@
 # 3D Web Dice Roller (高性能 3D Webサイコロ)
 
+🎲 **ライブデモ: https://yymgch.github.io/3d-saikoro/**
+
 リアルタイム物理演算、動的確率制御、サウンドエフェクト、履歴・統計解析機能を備えた、プレミアム仕様のブラウザ型3Dサイコロシミュレーターです。デスクトップとスマートフォンの両方に完全対応しています。
 
 ![3D Dice Roll Demo](assets/d4_roll_demo.gif)

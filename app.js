@@ -251,7 +251,7 @@ function init() {
 
     // 6. Listeners
     window.addEventListener('resize', onWindowResize, false);
-    onWindowResize(); // Calculate initial zoom based on screen aspect ratio
+    onWindowResize(true); // Calculate initial zoom based on screen aspect ratio
     animate();
 }
 
@@ -289,16 +289,21 @@ function animate() {
 }
 
 // Window resize
-function onWindowResize() {
+// `initialLayout` is true only for the call made during init(); subsequent resize
+// events must not reset the camera, otherwise the user's orbit/zoom is discarded
+// (and on mobile the address-bar show/hide fires resize repeatedly, snapping the view).
+function onWindowResize(initialLayout) {
     camera.aspect = window.innerWidth / window.innerHeight;
-    
-    // Scale camera distance for tall portrait viewports to ensure dice stay centered and table borders fit
-    if (camera.aspect < 1) {
-        camera.position.set(0, 240, 170);
-    } else {
-        camera.position.set(0, 180, 130);
+
+    if (initialLayout === true) {
+        // Scale camera distance for tall portrait viewports to ensure dice stay centered and table borders fit
+        if (camera.aspect < 1) {
+            camera.position.set(0, 240, 170);
+        } else {
+            camera.position.set(0, 180, 130);
+        }
     }
-    
+
     camera.updateProjectionMatrix();
     renderer.setSize(window.innerWidth, window.innerHeight);
 }
@@ -386,8 +391,14 @@ function getDiceConfig(maxVal) {
 function clearDice() {
     if (Dice.DiceManager.throwRunning) return;
     for (let i = 0; i < diceList.length; i++) {
+        let body = diceList[i].getObject().body;
+        // Detach the collision listener bound in rollDice() before discarding the body.
+        if (body._collideHandler) {
+            body.removeEventListener('collide', body._collideHandler);
+            body._collideHandler = null;
+        }
         scene.remove(diceList[i].getObject());
-        world.remove(diceList[i].getObject().body);
+        world.remove(body);
     }
     diceList = [];
     document.getElementById('result-overlay').classList.remove('active');
@@ -458,8 +469,8 @@ function rollDice() {
             (Math.random() * 15 + 10) * (Math.random() > 0.5 ? 1 : -1)
         );
 
-        // Collide Sound trigger binding
-        die.getObject().body.addEventListener('collide', function(e) {
+        // Collide Sound trigger binding (keep a reference so clearDice can detach it)
+        let collideHandler = function(e) {
             try {
                 let velocity = e.contact.getImpactVelocityAlongNormal();
                 // Check if hit floor or wall/die
@@ -468,7 +479,9 @@ function rollDice() {
             } catch(err) {
                 playCollisionSound(5, true);
             }
-        });
+        };
+        die.getObject().body._collideHandler = collideHandler;
+        die.getObject().body.addEventListener('collide', collideHandler);
 
         scene.add(die.getObject());
         diceList.push(die);
@@ -569,15 +582,26 @@ function updateHistoryUI() {
     for (let item of rollHistory) {
         let div = document.createElement('div');
         div.className = 'history-item';
-        div.innerHTML = `
-            <div>
-                <span class="dice-type">[${item.time}] ${item.desc}</span>
-                <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:2px;">
-                    Details: (${item.results.join(', ')})
-                </div>
-            </div>
-            <div class="roll-result">${item.sum}</div>
-        `;
+
+        let info = document.createElement('div');
+
+        let title = document.createElement('span');
+        title.className = 'dice-type';
+        title.textContent = `[${item.time}] ${item.desc}`;
+
+        let details = document.createElement('div');
+        details.style.cssText = 'font-size:0.75rem; color:var(--text-secondary); margin-top:2px;';
+        details.textContent = `Details: (${item.results.join(', ')})`;
+
+        info.appendChild(title);
+        info.appendChild(details);
+
+        let result = document.createElement('div');
+        result.className = 'roll-result';
+        result.textContent = item.sum;
+
+        div.appendChild(info);
+        div.appendChild(result);
         list.appendChild(div);
     }
 }
@@ -817,6 +841,14 @@ function setupUI() {
 
 // Global Keyboard inputs
 window.addEventListener('keydown', (e) => {
+    // Ignore shortcuts while an interactive control is focused so the key keeps its
+    // native behaviour (e.g. Space activating a focused button) instead of double-firing.
+    const el = document.activeElement;
+    if (el && (el.tagName === 'BUTTON' || el.tagName === 'INPUT' ||
+        el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) {
+        return;
+    }
+
     // Space rolls
     if (e.code === 'Space') {
         e.preventDefault();
